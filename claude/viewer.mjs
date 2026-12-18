@@ -1,3 +1,4 @@
+import { watchRoom } from './live.mjs';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -36,9 +37,7 @@ function browsers() {
   return ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium'];
 }
 
-export async function openWindow(target, pet) {
-  const browser = browsers().find(path => existsSync(path));
-  if (!browser) throw Error('browser_unavailable');
+export function prepareWindow(target, pet, readKey) {
   const path = folder(target);
   mkdirSync(path, { recursive: true, mode: 0o700 });
   if (!existsSync(join(path,'choice.js'))) replace(join(path,'choice.js'),'renderChoice(null);');
@@ -47,6 +46,14 @@ export async function openWindow(target, pet) {
   const index = join(path, 'index.html');
   replace(index, html);
   updateWindow(target, pet);
+  try { watchRoom(target,readKey); } catch { /* 기기 내 훅 갱신은 계속한다. */ }
+  return index;
+}
+
+export async function openWindow(target, pet, readKey) {
+  const browser = browsers().find(path => existsSync(path));
+  if (!browser) throw Error('browser_unavailable');
+  const index=prepareWindow(target,pet,readKey);
   return start(browser,['--app=' + pathToFileURL(index).href, '--window-size=344,452']);
 }
 

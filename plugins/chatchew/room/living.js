@@ -139,7 +139,7 @@
 
   function formFor(stage,art,shell){
     if(!stage[0] && shell) return {level:stage,art:shell,key:"egg-"+JSON.stringify(shell)};
-    return {level:stage,art,key:stage[0]+'-'+(art?.title||'기본')};
+    return {level:stage,art,key:stage[0]+'-'+(art?JSON.stringify(art):'기본')};
   }
   function present(pet,look){
     const xp=pet?.xp||0;
@@ -158,7 +158,7 @@
     const failed=look?.stage===stage[0] && look.status==='failed';
     let art;
     try{if(look?.art && look.at<=xp)art=parse(look.art);}catch{}
-    let next=formFor(stage,art,pet.shell);
+    let next=formFor(art&&look.at<stage[0]?pet.prior:stage,art,pet.shell);
     if(drawing||failed){
       const fallback=art?formFor(pet.prior,art):prior;
       next=current && current.level[0]<=stage[0]?current:fallback;

@@ -157,7 +157,7 @@ async function run(){
   const {pet,meal}=result
   if(command==='연결확인')return report('구글 계정에 연결됐어요. 누적 '+pet.xp+' XP')
   if(work.show){
-    await openWindow(target,pet)
+    await openWindow(target,pet,user.read)
     return report('츄의 작은 창을 열었어요.')
   }
   const messages=[]
