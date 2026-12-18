@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" shape-rendering="crispEdges">
+ <defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#77c6ef"/><stop offset=".68" stop-color="#fff5c9"/></linearGradient>
+  <g id="cloud"><path fill="#c5e4fc" d="M0 10h4V7h4V5h3V1h12v4h4v3h5v3h4v3H0z"/><path fill="#fffdf1" d="M0 10h4V6h5V3h3V0h10v3h3v4h4v2h4v3H0z"/></g>
+  <g id="tree"><path fill="#7d795a" d="M-2-14h5V0h-5z"/><path fill="#368677" d="M-13-22h3v-7h4v-5H5v4h5v6h3v12h-4v4H-9v-3h-4z"/><path fill="#5eba83" d="M-13-21h3v-9h4v-5H5v5h4v11H7v5H2v2H-9v-3h-4z"/><path fill="#a8dc72" d="M-10-22v-8h4v-5H5v4H0v4h-4v5z"/><path fill="#e4ee8d" d="M-7-26v-3h3v3z"/></g>
+  <g id="flower"><path fill="#68a966" d="M0 0h1v5h-1zM-2 2h2v2h-2z"/><path fill="currentColor" d="M-2-1h1v-1h2v1h1v2H1v1h-2V1h-1Z"/><path fill="#fcad41" d="M-1-1h2v2h-2z"/></g>
+  <pattern id="grass" width="39" height="17" patternUnits="userSpaceOnUse"><path fill="#8bc55d" d="M5 7h2v2H5zm3 1h2v1H8zm20 5h3v1h-3zm-3-1h1v2h-1Z"/><path fill="#e0ed79" d="M18 2h4v1h-4zM1 14h3v1H1Z"/></pattern>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h160v100H0Z"/>
+ <path fill="#ffef94" d="M122 8h9v2h4v4h2v9h-2v3h-4v2h-9v-2h-4v-3h-2v-9h2v-4h4z"/>
+ <use href="#cloud" x="7" y="13"/><use href="#cloud" x="128" y="20"/><use href="#cloud" transform="translate(87 8) scale(.45)"/>
+ <path fill="#80c7b1" d="M0 46h15v-6h9v-4h13v4h7v5h6v3h37v-4h9v-5h6v-5h14v5h5v6h39v36H0Z"/>
+ <path fill="#a4d587" d="M0 56h22v-5h5v-4h13v3h9v4h9v4h42v-4h8v-4h6v-5h12v-4h7v4h27v34H0Z"/>
+ <path fill="#69b98b" d="M0 59h160v12H0z"/>
+ <path fill="#a7d869" d="M0 63h160v37H0Z"/><path fill="#c9e877" d="M0 67h160v14H0Z"/>
+ <path fill="url(#grass)" d="M0 64h160v36H0Z"/>
+ <use href="#tree" transform="translate(33 65) scale(.73)"/><use href="#tree" transform="translate(12 70) scale(1.25)"/>
+ <use href="#tree" transform="translate(136 65) scale(.85)"/><use href="#tree" transform="translate(155 70) scale(1.12)"/>
+ <path fill="#eae583" d="M52 76h60v2h8v3h-8v2H50v-2h-8v-3h10Z"/>
+ <use href="#flower" x="16" y="82" color="#ff9eac"/><use href="#flower" x="24" y="85" color="white"/><use href="#flower" x="41" y="69" color="white"/><use href="#flower" x="112" y="91" color="white"/><use href="#flower" x="125" y="73" color="#ff98ab"/><use href="#flower" x="144" y="82" color="white"/>
+</svg>

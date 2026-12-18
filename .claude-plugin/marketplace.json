@@ -1,0 +1,16 @@
+{
+  "name": "chatchew-plugins",
+  "owner": {
+    "name": "ChatChew"
+  },
+  "metadata": {
+    "description": "챗츄 설치 목록"
+  },
+  "plugins": [
+    {
+      "name": "chatchew",
+      "source": "./claude",
+      "description": "기기에서 대화의 단서를 찾고 연결한 계정의 츄를 키워요."
+    }
+  ]
+}

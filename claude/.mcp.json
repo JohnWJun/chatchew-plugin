@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "chatchew": {
+      "command": "node",
+      "args": [
+        "--no-warnings",
+        "${CLAUDE_PLUGIN_ROOT}/mcp.mjs"
+      ]
+    }
+  }
+}

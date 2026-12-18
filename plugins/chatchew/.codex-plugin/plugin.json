@@ -1,0 +1,12 @@
+{
+  "name": "chatchew",
+  "version": "0.8.0",
+  "description": "기기에서 대화의 단서를 찾고 연결한 계정의 츄를 키워요.",
+  "author": {
+    "name": "ChatChew"
+  },
+  "interface": {
+    "displayName": "챗츄",
+    "shortDescription": "대화를 마칠 때마다 자라는 츄"
+  }
+}

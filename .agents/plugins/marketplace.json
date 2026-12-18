@@ -1,0 +1,20 @@
+{
+  "name": "chatchew-plugins",
+  "interface": {
+    "displayName": "챗츄"
+  },
+  "plugins": [
+    {
+      "name": "chatchew",
+      "source": {
+        "source": "local",
+        "path": "./plugins/chatchew"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
