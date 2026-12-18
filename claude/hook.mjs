@@ -7,6 +7,7 @@ import {api,loadPet,post} from './net.mjs'
 import {wantsWindow} from './show.mjs'
 import {normalize,observe} from './observe.mjs'
 import {openWindow,updateWindow} from './viewer.mjs'
+import {withApproval} from './approval.mjs'
 import {illustrate} from './artist.mjs'
 
 const labels={leaf:'다정',fire:'도전',star:'상상',tide:'탐구'}
@@ -29,8 +30,7 @@ function transact(fn){
     db.exec(`PRAGMA busy_timeout=1000; BEGIN IMMEDIATE;
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT);
       CREATE TABLE IF NOT EXISTS active(s TEXT PRIMARY KEY,id TEXT,data TEXT);
-      CREATE TABLE IF NOT EXISTS seen(id TEXT PRIMARY KEY);
-      CREATE TABLE IF NOT EXISTS jobs(k TEXT PRIMARY KEY,started INTEGER);`)
+      CREATE TABLE IF NOT EXISTS seen(id TEXT PRIMARY KEY);`)
     const get=k=>db.prepare('SELECT v FROM meta WHERE k=?').get(k)?.v
     const set=(k,v)=>db.prepare('INSERT OR REPLACE INTO meta VALUES(?,?)').run(k,v)
     if(!get('salt'))set('salt',randomBytes(32).toString('hex'))
@@ -55,14 +55,14 @@ function processEvent(e,user){
       if(!row)return
       clear()
       const saved=JSON.parse(row.data)
-      if(name==='Stop'&&e.stop_hook_active===false&&valid(e.last_assistant_message)&&target&&saved.target===target)return saved
+      if(name==='Stop'&&e.stop_hook_active===false&&valid(e.last_assistant_message)&&target&&saved.target===target)return {...saved,session:s}
       return
     }
     if(!db.prepare('INSERT OR IGNORE INTO seen VALUES(?)').run(id).changes)return
     clear()
     if(!valid(e.prompt))return
     const input=e.prompt.trim()
-    const command=/^(?:챗)?츄\s*(로그인|로그아웃|연결\s*확인|성장\s*확인\s*(?:켜|꺼)|(?:ai|에이아이)\s*진화\s*(?:켜|꺼|재시도))(?:\s*(?:해)?\s*(?:줘|주세요))?[.!?~]*$/iu.exec(input)?.[1].replace(/\s/g,'')
+    const command=/^(?:챗)?츄\s*(로그인|로그아웃|연결\s*확인|성장\s*확인\s*(?:켜|꺼)|(?:ai|에이아이)\s*진화\s*(?:켜|꺼|재시도|승인))(?:\s*(?:해)?\s*(?:줘|주세요))?[.!?~]*$/iu.exec(input)?.[1].replace(/\s/g,'')
     if(command==='로그인'||command==='로그아웃')return {command,target}
     const show=wantsWindow(input)
     if(!target)return command||show?{message:signIn}:null
@@ -74,11 +74,15 @@ function processEvent(e,user){
       return {message:enabled?'성장 확인을 켰어요.':'성장 확인을 껐어요.'}
     }
     if(command?.includes('진화')){
-      const enabled=!command.endsWith('꺼')
-      if(command.endsWith('재시도')&&get('art'+target)!=='yes')return {message:'먼저 “츄 AI 진화 켜줘”를 입력해 주세요.'}
-      set('art'+target,enabled?'yes':'no')
-      if(enabled)record({redraw:true})
-      return {message:enabled?'이 기기의 코덱스로 새 도안이 필요한지 확인할게요.':'이 기기의 자동 그림 생성을 껐어요.'}
+      const mode=command.split('진화')[1]
+      if(mode==='꺼'){
+        set('art'+target,'no')
+        return {message:'이 플러그인의 그림 승인 요청을 껐어요. 기존 모습은 유지돼요.'}
+      }
+      if(mode==='켜')set('art'+target,'yes')
+      if(get('art'+target)==='no')return {message:'그림 요청을 꺼 두셨어요. “츄 AI 진화 켜줘”로 다시 받을 수 있어요.'}
+      record({redraw:true,mode,submitted:Date.now()})
+      return {message:mode==='승인'?'이 대화의 그림 요청을 확인할게요.':'부화하거나 진화해 새 모습이 필요할 때마다 승인을 요청할게요.'}
     }
     if(show){record({redraw:true});return {show,target}}
     const text=normalize(input),features=observe(text)
@@ -88,33 +92,37 @@ function processEvent(e,user){
   })
 }
 
-async function evolve(user,target,pet,meal){
-  if(!pet.stage[0]||pet.look?.at===pet.stage[0])return
-  const k=target+'/'+pet.stage[0]
-  const claim=transact((db,hash,get)=>{
-    if(get('art'+target)!=='yes')return false
-    db.prepare('DELETE FROM jobs WHERE started<?').run(Date.now()-180000)
-    return db.prepare('INSERT OR IGNORE INTO jobs VALUES(?,?)').run(k,Date.now()).changes
+async function evolve(user,work,pet,meal){
+  const {target,session,mode,submitted}=work
+  const [stage,,label]=pet.stage
+  if(!stage||pet.look?.at>=stage)return mode?(stage?'이 단계의 모습이 이미 있어요.':'부화하면 새 모습을 그릴 수 있어요.'):undefined
+  const same=()=>config()?.write===user.write&&transact((db,hash,get)=>get('art'+target)!=='no')
+  if(!same())return
+  return withApproval({identity:'google:'+user.account,stage,label,session,mode,submitted},async()=>{
+    if(!same())return
+    try{
+      const plan=await api('/api/direction',user.read)
+      if(plan.stage!==stage||!same())return '현재 단계가 바뀌었거나 이미 그림이 있어 생성을 건너뛰었어요.'
+      if(!valid(plan.instruction)||plan.instruction.length>16000)throw Error('plan')
+      updateWindow(target,{...pet,look:{...pet.look,stage,status:'drawing'}},meal)
+      const art=illustrate(plan.instruction)
+      if(!same())return
+      const {look}=await post({action:'art',stage,art},user.write)
+      if(!look?.art)throw Error('save')
+      if(!same())return
+      pet.look=look
+      return '✦ '+(stage===3?'부화':label+' 진화')+' 완료! '+look.art.title+' 탄생 ✦'
+    }catch(err){
+      if(same())pet.look={...pet.look,stage,status:'failed'}
+      return (err.message==='shape'?'직전 모습과 너무 닮았어요.':'새 모습을 완성하지 못했어요.')+' “츄 AI 진화 재시도”로 다시 요청하세요.'
+    }finally{
+      if(config()?.write===user.write){
+        const latest=await loadPet(user).catch(()=>pet)
+        if(latest.stage[0]===stage&&!(latest.look?.at>=stage))latest.look=pet.look
+        if(config()?.write===user.write)updateWindow(target,latest)
+      }
+    }
   })
-  if(!claim)return
-  const same=()=>config()?.write===user.write
-  try{
-    const {stage,instruction}=await api('/api/direction',user.read)
-    if(stage!==pet.stage[0]||!valid(instruction)||instruction.length>16000||!same())return
-    updateWindow(target,{...pet,look:{...pet.look,stage,status:'drawing'}},meal)
-    const art=illustrate(instruction)
-    if(!same()||!transact((db,hash,get)=>get('art'+target)==='yes'))return
-    const {look}=await post({action:'art',stage,art},user.write)
-    if(!look?.art||!same())return
-    pet.look=look
-    return '✦ '+pet.stage[2]+' 진화 완료! '+look.art.title+' 탄생 ✦'
-  }catch(err){
-    if(same())pet.look={...pet.look,stage:pet.stage[0],status:'failed'}
-    return (err.message==='shape'?'직전 모습과 너무 닮았어요.':'새 모습을 완성하지 못했어요.')+' “츄 AI 진화 재시도”로 다시 그려 주세요.'
-  }finally{
-    transact(db=>db.prepare('DELETE FROM jobs WHERE k=?').run(k))
-    if(same())updateWindow(target,pet,meal)
-  }
 }
 
 async function run(){
@@ -143,11 +151,11 @@ async function run(){
   if(work.trace)messages.push((result.accepted?result.signals.map(x=>labels[x]).join(' · '):'중복 입력')+' · 누적 '+pet.xp+' XP')
   if(meal)messages.push('🍽️ '+meals[meal]+' 냠냠! '+labels[meal]+' +1 · 누적 '+pet.xp+' XP')
   if(result.accepted||work.redraw){
-    const notice=await evolve(user,target,pet,meal)
-    if(config()?.write!==user.write)return
     updateWindow(target,pet,meal)
+    const notice=await evolve(user,work,pet,meal).catch(()=>'성장은 저장됐어요. 그림 승인 요청을 확인하지 못했어요.')
+    if(config()?.write!==user.write)return
     if(notice)messages.push(notice)
-    else if(result.evolved)messages.push('✦ '+pet.stage[2]+' 진화! ✦')
+    else if(result.evolved)messages.push('✦ '+(pet.stage[0]===3?'부화':pet.stage[2]+' 진화')+'! ✦')
   }
   tell(messages.join(' · '))
 }

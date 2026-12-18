@@ -17,8 +17,8 @@
           {
             "type": "command",
             "command": "node --no-warnings \"${CLAUDE_PLUGIN_ROOT}/hook.mjs\"",
-            "timeout": 170,
-            "statusMessage": "챗츄 · 성장 기록과 진화 결과 확인 중"
+            "timeout": 230,
+            "statusMessage": "챗츄 · 성장 기록과 새 모습 승인 확인 중"
           }
         ]
       }
