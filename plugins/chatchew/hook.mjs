@@ -1,3 +1,5 @@
+import {resetChoice} from './choice.mjs'
+import {service} from './engine.mjs'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {createHmac,randomBytes} from 'node:crypto'
@@ -7,7 +9,7 @@ import {api,loadPet,post} from './net.mjs'
 import {wantsWindow} from './show.mjs'
 import {normalize,observe} from './observe.mjs'
 import {openWindow,updateWindow} from './viewer.mjs'
-import {withApproval} from './approval.mjs'
+import {withApproval,windowChoice} from './approval.mjs'
 import {illustrate} from './artist.mjs'
 
 const labels={leaf:'다정',fire:'도전',star:'상상',tide:'탐구'}
@@ -62,7 +64,7 @@ function processEvent(e,user){
     clear()
     if(!valid(e.prompt))return
     const input=e.prompt.trim()
-    const command=/^(?:챗)?츄\s*(로그인|로그아웃|연결\s*확인|성장\s*확인\s*(?:켜|꺼)|(?:ai|에이아이)\s*진화\s*(?:켜|꺼|재시도|승인))(?:\s*(?:해)?\s*(?:줘|주세요))?[.!?~]*$/iu.exec(input)?.[1].replace(/\s/g,'')
+    const command=/^(?:챗)?츄\s*(로그인|로그아웃|연결\s*확인|성장\s*확인\s*(?:켜|꺼)|(?:ai|에이아이)\s*진화\s*(?:켜|꺼|재시도|승인|보류))(?:\s*(?:해)?\s*(?:줘|주세요))?[.!?~]*$/iu.exec(input)?.[1].replace(/\s/g,'')
     if(command==='로그인'||command==='로그아웃')return {command,target}
     const show=wantsWindow(input)
     if(!target)return command||show?{message:signIn}:null
@@ -77,14 +79,15 @@ function processEvent(e,user){
       const mode=command.split('진화')[1]
       if(mode==='꺼'){
         set('art'+target,'no')
+        resetChoice(target)
         return {message:'이 플러그인의 그림 승인 요청을 껐어요. 기존 모습은 유지돼요.'}
       }
       if(mode==='켜')set('art'+target,'yes')
       if(get('art'+target)==='no')return {message:'그림 요청을 꺼 두셨어요. “츄 AI 진화 켜줘”로 다시 받을 수 있어요.'}
       record({redraw:true,mode,submitted:Date.now()})
-      return {message:mode==='승인'?'이 대화의 그림 요청을 확인할게요.':'부화하거나 진화해 새 모습이 필요할 때마다 승인을 요청할게요.'}
+      return {message:['승인','보류'].includes(mode)?'이 대화의 그림 요청을 확인할게요.':'부화하거나 진화해 새 모습이 필요할 때마다 승인을 요청할게요.'}
     }
-    if(show){record({redraw:true});return {show,target}}
+    if(show){record({redraw:true,mode:'보기'});return {show,target}}
     const text=normalize(input),features=observe(text)
     const trace=get('trace'+s+target)==='yes'
     if(features.length)record({trace,event:{id,fingerprint:hash('text',target,text),features}})
@@ -93,12 +96,12 @@ function processEvent(e,user){
 }
 
 async function evolve(user,work,pet,meal){
-  const {target,session,mode,submitted}=work
+  const {target,session,mode,submitted,ticket}=work
   const [stage,,label]=pet.stage
-  if(!stage||pet.look?.at>=stage)return mode?(stage?'이 단계의 모습이 이미 있어요.':'부화하면 새 모습을 그릴 수 있어요.'):undefined
+  if(!stage||pet.look?.at>=stage)return mode&&mode!=='보기'?(stage?'이 단계의 모습이 이미 있어요.':'부화하면 새 모습을 그릴 수 있어요.'):undefined
   const same=()=>config()?.write===user.write&&transact((db,hash,get)=>get('art'+target)!=='no')
   if(!same())return
-  return withApproval({identity:'google:'+user.account,stage,label,session,mode,submitted},async()=>{
+  return withApproval({identity:'google:'+user.account,stage,label,session,mode,submitted,target,ticket},async()=>{
     if(!same())return
     try{
       const plan=await api('/api/direction',user.read)
@@ -114,7 +117,7 @@ async function evolve(user,work,pet,meal){
       return '✦ '+(stage===3?'부화':label+' 진화')+' 완료! '+look.art.title+' 탄생 ✦'
     }catch(err){
       if(same())pet.look={...pet.look,stage,status:'failed'}
-      return (err.message==='shape'?'직전 모습과 너무 닮았어요.':'새 모습을 완성하지 못했어요.')+' “츄 AI 진화 재시도”로 다시 요청하세요.'
+      return (err.message==='artist'?service+' 설치와 로그인, 사용량을 확인하세요.':err.message==='shape'?'직전 모습과 너무 닮았어요.':'새 모습을 완성하지 못했어요.')+' “츄 AI 진화 재시도”로 다시 요청하세요.'
     }finally{
       if(config()?.write===user.write){
         const latest=await loadPet(user).catch(()=>pet)
@@ -129,12 +132,22 @@ async function run(){
   if(process.env.CHATCHEW_DRAWING)return
   process.umask(0o077)
   const user=config()
-  const work=processEvent(JSON.parse(readFileSync(0,'utf8')),user)
+  const input=JSON.parse(readFileSync(0,'utf8'))
+  if(process.argv[2]==='--window-choice'){
+    if(!user||transact((db,hash)=>hash('account',user.account))!==input.target)return
+    return windowChoice(input,async work=>{
+      if(config()?.write!==user.write)return
+      const pet=await loadPet(user)
+      if(pet.stage[0]!==work.stage||config()?.write!==user.write)return
+      await evolve(user,work,pet)
+    })
+  }
+  const work=processEvent(input,user)
   if(!work)return
   const {target,command}=work
   if(command==='로그인')return tell(await login(),'챗츄가 로그인 요청을 처리했습니다. 연결 번호는 훅 알림에만 표시합니다.')
   if(command==='로그아웃'){
-    if(target)updateWindow(target,null)
+    if(target){resetChoice(target);updateWindow(target,null)}
     return report(await logout())
   }
   if(work.message)return report(work.message)

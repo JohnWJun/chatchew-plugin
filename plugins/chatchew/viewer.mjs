@@ -14,7 +14,7 @@ function replace(file, text) {
   renameSync(temp, file);
 }
 
-// No local HTTP server. Publish only the display fields in the private pet directory.
+// 계정별 비공개 폴더에 표시 정보만 기록한다.
 export function updateWindow(target, pet, meal = null) {
   if (!existsSync(folder(target))) return;
   const data=pet?{...pet,meal}:null;
@@ -41,6 +41,7 @@ export async function openWindow(target, pet) {
   if (!browser) throw Error('browser_unavailable');
   const path = folder(target);
   mkdirSync(path, { recursive: true, mode: 0o700 });
+  if (!existsSync(join(path,'choice.js'))) replace(join(path,'choice.js'),'renderChoice(null);');
   const html = readFileSync(new URL('panel.html', room), 'utf8')
     .replace('<head>', '<head><base href="' + room.href.replaceAll('&', '&amp;') + '">');
   const index = join(path, 'index.html');
