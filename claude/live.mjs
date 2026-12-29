@@ -52,10 +52,10 @@ function readData(text,fn){
   return JSON.parse(text.slice(prefix.length,-2))
 }
 function display(pet){
-  const {xp,progress,stats,lastMeal,stage,prior,shell,remaining,look}=pet
+  const {xp,progress,stats,lastMeal,stage,prior,shell,remaining,look,outfit}=pet
   if(!Number.isSafeInteger(xp)||xp<0||!Number.isSafeInteger(progress)||!Array.isArray(stage)||
      !['tide','fire','star','leaf'].every(k=>Number.isSafeInteger(stats?.[k])))throw Error('snapshot')
-  return {xp,progress,stats,lastMeal,stage,prior,shell,remaining,look}
+  return {xp,progress,stats,lastMeal,stage,prior,shell,remaining,look,outfit}
 }
 
 // 훅이나 도안 생성이 먼저 쓴 결과를 늦게 도착한 조회로 덮지 않는다.

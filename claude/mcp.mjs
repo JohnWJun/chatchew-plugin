@@ -15,7 +15,7 @@ async function handle({ method, params }) {
     case 'initialize':
       return { result: {
         protocolVersion: versions.includes(params?.protocolVersion) ? params.protocolVersion : versions[0],
-        capabilities: { tools: {} }, serverInfo: { name: 'chatchew', version: '0.8.4' }
+        capabilities: { tools: {} }, serverInfo: { name: 'chatchew', version: '0.9.0' }
       }};
     case 'ping': return { result: {} };
     case 'tools/list': return { result: { tools: [tool] } };

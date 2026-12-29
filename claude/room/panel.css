@@ -22,13 +22,14 @@ button:active{translate:0 1px}
 #meadow{display:block;position:relative;width:100%;height:100%;overflow:hidden;border-radius:16px;background:#a7d869 url('meadow.svg') center/cover no-repeat;box-shadow:inset 0 4px #25112422;image-rendering:pixelated}
 #meadow:focus-visible{outline-color:white}
 #meadow:active{translate:none}
-#pet,#portrait,#shade{position:absolute;left:50%;translate:-50% 0}
-#pet{bottom:7%;height:83%;max-width:100%;object-fit:contain;pointer-events:none;image-rendering:pixelated}
+#pet,#portrait,#shade,#wear{position:absolute;left:50%;translate:-50% 0}
+#portrait:not([hidden])+#wear,.evolving #wear{display:none}
+#pet,#wear{bottom:7%;height:83%;max-width:100%;object-fit:contain;pointer-events:none;image-rendering:pixelated}
 #shade{bottom:15%;width:35%;height:8%;background:#6b693c55;border-radius:50%}
 #hearts{position:absolute;top:25%;left:65%;font-size:24px;color:#ed486d;text-shadow:1px 1px white,-1px -1px white;animation:float 1.25s ease-out both}
 @keyframes float{0%{transform:translateY(12px) scale(.5)}75%{opacity:1}100%{transform:translateY(-32px);opacity:0}}
-#pet.bite,#pet.bite+#portrait{animation:bounce .34s 1s ease-out 2}
-#pet.hop,#pet.hop+#portrait{animation:bounce .4s ease-out}
+#pet.bite,#pet.bite+#portrait,#pet.bite~#wear{animation:bounce .34s 1s ease-out 2}
+#pet.hop,#pet.hop+#portrait,#pet.hop~#wear{animation:bounce .4s ease-out}
 @keyframes bounce{50%{transform:translateY(-8px)}}
 #feast{position:absolute;inset:13px auto auto 50%;transform:translateX(-50%);white-space:nowrap;background:#fff6cf;color:#6b3623;font-weight:800;font-size:13px;padding:4px 12px;border-radius:14px;box-shadow:0 2px #47354052;pointer-events:none}
 #berry{position:absolute;top:60%;left:50%;width:19px;height:18px;border:2px solid #502540;border-radius:45% 55% 50% 55%;background:var(--fruit);animation:snack 1.2s ease-in-out both}

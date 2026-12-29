@@ -8,6 +8,8 @@
   const effects=el('evolution'), fx=effects.getContext('2d');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const TAU=2*Math.PI;
+  let outfit;
+  const wardrobe=el('wear')?.getContext('2d');
   let visible, current, previous, idle, frame, timeout, waiting, animating=false;
 
   // 몸통과 각 부위가 맞닿는 쪽을 중심으로 움직인다. 큰 날개나 갓은 끝이 덜 흔들리게 한다.
@@ -63,6 +65,12 @@
           ctx.translate(0,-1);
         }
         ctx.drawImage(part.sheet,0,0);
+        ctx.restore();
+      }
+      if(outfit){
+        ctx.save();
+        ctx.translate(floating?Math.round(Math.sin(t*1.2)):0,breath);
+        globalThis.ChewWear.paint(ctx,outfit,body,paints.eyes);
         ctx.restore();
       }
     }
@@ -142,6 +150,9 @@
     return {level:stage,art,key:stage[0]+'-'+(art?JSON.stringify(art):'기본')};
   }
   function present(pet,look){
+    outfit=globalThis.ChewWear&&pet?.outfit;
+    wardrobe?.clearRect(0,0,64,64);
+    if(wardrobe&&outfit)globalThis.ChewWear.paint(wardrobe,outfit);
     const xp=pet?.xp||0;
     const stage=pet?.stage??blank;
     prior=formFor(pet?.prior??blank,null,pet?.shell);
