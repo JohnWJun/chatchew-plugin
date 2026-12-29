@@ -87,7 +87,7 @@ function processEvent(e,user){
       record({redraw:true,mode,submitted:Date.now()})
       return {message:['승인','보류'].includes(mode)?'이 대화의 그림 요청을 확인할게요.':'부화하거나 진화해 새 모습이 필요할 때마다 승인을 요청할게요.'}
     }
-    if(show){record({redraw:true,mode:'보기'});return {show,target}}
+    if(show)return {show,target,session:s,mode:'보기'}
     const text=normalize(input),features=observe(text)
     const trace=get('trace'+s+target)==='yes'
     if(features.length)record({trace,event:{id,fingerprint:hash('text',target,text),features}})
@@ -157,8 +157,10 @@ async function run(){
   const {pet,meal}=result
   if(command==='연결확인')return report('구글 계정에 연결됐어요. 누적 '+pet.xp+' XP')
   if(work.show){
+    resetChoice(target)
     await openWindow(target,pet,user.read)
-    return report('츄의 작은 창을 열었어요.')
+    const notice=await evolve(user,work,pet).catch(()=>'새 모습을 확인하지 못했어요. “츄 AI 진화 재시도”로 다시 요청하세요.')
+    return report(['츄의 작은 창을 열었어요.',notice].filter(Boolean).join(' '))
   }
   const messages=[]
   if(work.trace)messages.push((result.accepted?result.signals.map(x=>labels[x]).join(' · '):'중복 입력')+' · 누적 '+pet.xp+' XP')
